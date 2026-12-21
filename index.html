@@ -110,3 +110,52 @@ a.btn{color:var(--acc)}
 .banner.on{display:block}
 .loading{position:absolute;inset:0;display:none;place-items:center;font-weight:700;color:var(--ink2);font-size:13px;pointer-events:none}
 .loading.on{display:grid}
+
+/* periodic table */
+.pt{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px}
+.el{aspect-ratio:1;border:0;border-radius:5px;font-size:10px;font-weight:800;display:grid;place-items:center;color:#14213d;padding:0;line-height:1;transition:transform .12s}
+.el:hover{transform:scale(1.25);z-index:2;position:relative;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.el.on{outline:2px solid var(--ink);outline-offset:1px}
+.el.gap{visibility:hidden}
+
+/* compare */
+.bars{display:grid;gap:7px}
+.bars .r{display:grid;grid-template-columns:96px 1fr 70px;gap:8px;align-items:center;font-size:12px;font-weight:700}
+.bars .t{height:12px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bars .t i{display:block;height:100%;border-radius:99px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.bars .v{font-family:var(--mono);text-align:right;font-size:11px}
+#ashby{width:100%;display:block}
+table.mt{width:100%;border-collapse:collapse;font-size:11.5px}
+table.mt th,table.mt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.mt th:first-child,table.mt td:first-child{text-align:left}
+table.mt th{color:var(--ink3);font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.tablewrap{overflow-x:auto}
+
+.splash{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(135deg,#d9c9c4,#9fb6dd);transition:opacity .6s,visibility .6s}
+.splash.off{opacity:0;visibility:hidden}
+.splash .in{display:grid;justify-items:center;gap:12px}
+.splash .orb{animation:spin 2.2s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.splash b{font-size:22px;letter-spacing:.14em}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,15,30,.45);backdrop-filter:blur(6px);display:none;place-items:center;padding:18px}
+.modal.on{display:grid}
+.modal .card{max-width:520px;width:100%;padding:22px;border-radius:22px;max-height:85vh;overflow:auto}
+.modal h2{margin:0 0 6px}
+.modal p{font-size:14px;line-height:1.6;color:var(--ink2)}
+
+.mnav{display:none}
+@media (max-width:1150px){
+  .main{grid-template-columns:310px minmax(0,1fr)}
+  .info{grid-column:1/-1;max-height:none}
+  .info .body{overflow:visible}
+  body{overflow:auto}.app{height:auto;min-height:100dvh}
+  .main{grid-template-rows:minmax(560px,72vh) auto}
+}
+@media (max-width:760px){
+  .top{padding:10px 12px 0;gap:8px}
+  .top .nav,.top .pill{display:none}
+  .brand small{display:none}
+  .main{display:flex;flex-direction:column;padding:10px 12px 90px;gap:12px}
+  .viewer{height:56vh;min-height:330px;flex:none;order:-1}
+  .vhud h1{font-size:20px}
+  .vbadge{display:none}
