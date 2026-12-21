@@ -387,3 +387,53 @@ ML.panels.Crystals=function(el){
   $("cS").oninput=function(){V.atomScale=this.value/100};
 };
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-cry]");if(b){CS.id=b.dataset.cry;V.atomScale=1;buildCrystal();ML.go("Crystals")}});
+
+/* ---------- tab framework ---------- */
+var TABS=[["Crystals","cry"],["Molecules","mol"],["Compare","cmp"],["Elements","pt"],["Calculators","calc"]];
+function navs(){
+  $("nav").innerHTML=TABS.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(t[0]===ML.tab?"on":"")+'">'+ic(t[1],15)+t[0]+"</button>"}).join("");
+  $("mnav").innerHTML=TABS.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(t[0]===ML.tab?"on":"")+'">'+ic(t[1],20)+"<span>"+(t[0]==="Calculators"?"Calc":t[0])+"</span></button>"}).join("");
+}
+ML.go=function(t,keepScene){
+  var changed=t!==ML.tab;ML.tab=t;navs();var p=ML.panels[t];var b=$("pBody");b.innerHTML="";if(p)p(b,changed);
+  if(changed)b.scrollTop=0;
+};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-tab]");if(b){var t=b.dataset.tab;ML.go(t);if(ML.onEnter&&ML.onEnter[t])ML.onEnter[t]();if(window.innerWidth<=760)window.scrollTo({top:0,behavior:"smooth"})}});
+ML.onEnter={Crystals:function(){V.showBox=true;V.atomScale=1;buildCrystal()}};
+ML.start=function(){resize();navs();buildCrystal();ML.go("Crystals");requestAnimationFrame(loop)};
+ML.shade=shade;ML.COL=COL;
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var ML=window.ML,V=ML.V,$=function(id){return document.getElementById(id)},esc=ML.esc,ic=ML.ic;
+var PUG="https://pubchem.ncbi.nlm.nih.gov/rest/pug";
+var offline=false;
+function banner(on){if(on)offline=true;$("banner").classList.toggle("on",!!on)}
+function getJ(url,text){
+  return fetch(url).then(function(r){if(!r.ok)throw new Error("http "+r.status);return text?r.text():r.json()})
+  .then(function(d){ML.cset("api:"+url,{t:Date.now(),d:d});return d})
+  .catch(function(e){var c=ML.cget("api:"+url);if(c){banner(true);return c.d}throw e});
+}
+
+/* ---------- periodic table data ---------- */
+var PT=[],BYS={};
+var FALLBACK_W={H:1.008,He:4.0026,Li:6.94,Be:9.012,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998,Ne:20.18,Na:22.99,Mg:24.305,Al:26.982,Si:28.085,P:30.974,S:32.06,Cl:35.45,Ar:39.95,K:39.098,Ca:40.078,Ti:47.867,Cr:51.996,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Br:79.904,Ag:107.87,Sn:118.71,I:126.9,Ba:137.33,W:183.84,Pt:195.08,Au:196.97,Hg:200.59,Pb:207.2,U:238.03};
+var CPK={H:"#f2f2f2",C:"#3b4252",N:"#3f6fff",O:"#ff4d4d",S:"#ffd23f",P:"#ff9f43",Cl:"#3ccf91",F:"#8ee06a",Br:"#a52a2a",I:"#9b4dca",Na:"#9b6bff",K:"#8f40d4",Ca:"#3dff80",Fe:"#e06633",Mg:"#8aff00",Zn:"#7d80b0",Cu:"#c88033",Si:"#f0c8a0",B:"#ffb5b5",Al:"#bfa6a6"};
+var BLOCKC={"Nonmetal":"#9fe2bf","Noble gas":"#c7b8ff","Alkali metal":"#ffb3a7","Alkaline earth metal":"#ffd59e","Metalloid":"#c9e7a3","Halogen":"#a7e0ff","Post-transition metal":"#cfd6e4","Transition metal":"#ffc9de","Lanthanide":"#f5d0ff","Actinide":"#ffd0e8"};
+function weight(sym){var e=BYS[sym];return e?parseFloat(e.AtomicWeight):FALLBACK_W[sym]}
+function color(sym){var e=BYS[sym];if(CPK[sym])return CPK[sym];return e&&e.CPKHexColor?"#"+e.CPKHexColor:"#9aa5b8"}
+function loadPT(){
+  return getJ(PUG+"/periodictable/JSON").then(function(d){
+    var cols=d.Table.Columns.Column;PT=d.Table.Row.map(function(r){var o={};cols.forEach(function(c,i){o[c]=r.Cell[i]});return o});
+    PT.forEach(function(e){BYS[e.Symbol]=e});return PT;
+  });
+}
+function pos(z){
+  if(z===1)return[1,1];if(z===2)return[18,1];
+  if(z<=10)return[z<=4?z-2:z+8,2];if(z<=18)return[z<=12?z-10:z,3];
+  if(z<=36)return[z-18,4];if(z<=54)return[z-36,5];
+  if(z>=57&&z<=71)return[z-57+3,9];if(z>=89&&z<=103)return[z-89+3,10];
+  if(z<=86)return[z<=56?z-54:z-68,6];return[z<=88?z-86:z-100,7];
+}
