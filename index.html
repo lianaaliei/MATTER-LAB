@@ -327,3 +327,63 @@ ML.ic=ic;
 function toggleRow(label,obj,key){return '<div class="row"><span>'+label+'</span><button class="toggle" role="switch" aria-checked="'+(!!obj[key])+'" data-tk="'+key+'" aria-label="'+label+'"></button></div>'}
 ML.toggleRow=toggleRow;
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".toggle[data-tk]");if(!t)return;var k=t.dataset.tk;V[k]=!V[k];t.setAttribute("aria-checked",V[k])});
+
+/* ---------- crystals ---------- */
+var COL={teal:"#20b2aa",red:"#ff5a5f",yel:"#ffd23f",blue:"#4c8dff",purple:"#9b6bff",grey:"#8a94a6",green:"#3ccf91",orange:"#ff9f43",dark:"#3b4252"};
+var S3=Math.sqrt(3);
+var CRY=[
+ {id:"sc",name:"Simple cubic",ex:"Po (polonium)",lat:"cubic",c:1,basis:[[0,0,0,"A"]],sp:{A:["Po",COL.teal,.5]},cn:6,apc:1,apf:52.4,a:"3.35 Å (Po)",note:"The simplest lattice: one atom at each corner. Only polonium crystallises this way, because so much space is left empty."},
+ {id:"bcc",name:"Body-centred cubic",ex:"Fe · Cr · W · Na",lat:"cubic",c:1,basis:[[0,0,0,"A"],[.5,.5,.5,"B"]],sp:{A:["Fe",COL.teal,.35],B:["Fe (centre)",COL.red,.35]},cn:8,apc:2,apf:68.0,a:"2.87 Å (Fe)",note:"An extra atom sits in the cube's centre. BCC metals such as iron and tungsten are strong but turn brittle in the cold."},
+ {id:"fcc",name:"Face-centred cubic",ex:"Cu · Al · Au · Ni",lat:"cubic",c:1,basis:[[0,0,0,"A"],[.5,.5,0,"B"],[.5,0,.5,"B"],[0,.5,.5,"B"]],sp:{A:["Cu (corner)",COL.teal,.26],B:["Cu (face)",COL.yel,.26]},cn:12,apc:4,apf:74.0,a:"3.61 Å (Cu)",note:"Atoms on every face give the densest possible packing. Its many slip planes make FCC metals like copper and gold very ductile."},
+ {id:"hcp",name:"Hexagonal close-packed",ex:"Mg · Ti · Zn · Co",lat:"hex",c:1.633,basis:[[0,0,0,"A"],[1/3,2/3,.5,"B"]],sp:{A:["Mg (layer A)",COL.teal,.42],B:["Mg (layer B)",COL.red,.42]},cn:12,apc:6,apf:74.0,a:"a 3.21 Å, c 5.21 Å (Mg)",note:"Layers stack ABAB. HCP is as dense as FCC but has fewer slip systems, so metals like magnesium are harder to shape."},
+ {id:"dia",name:"Diamond cubic",ex:"C (diamond) · Si · Ge",lat:"cubic",c:1,basis:[[0,0,0,"A"],[.5,.5,0,"A"],[.5,0,.5,"A"],[0,.5,.5,"A"],[.25,.25,.25,"B"],[.75,.75,.25,"B"],[.75,.25,.75,"B"],[.25,.75,.75,"B"]],sp:{A:["C",COL.dark,.16],B:["C (tetrahedral)",COL.blue,.16]},cn:4,apc:8,apf:34.0,a:"3.57 Å (C) · 5.43 Å (Si)",note:"Every atom bonds to four neighbours in a tetrahedron. This network makes diamond the hardest natural material, and silicon the base of chips."},
+ {id:"nacl",name:"Rock salt (NaCl)",ex:"NaCl · MgO · LiF",lat:"cubic",c:1,basis:[[0,0,0,"Na"],[.5,.5,0,"Na"],[.5,0,.5,"Na"],[0,.5,.5,"Na"],[.5,0,0,"Cl"],[0,.5,0,"Cl"],[0,0,.5,"Cl"],[.5,.5,.5,"Cl"]],sp:{Na:["Na⁺",COL.purple,.17],Cl:["Cl⁻",COL.green,.27]},cn:6,apc:8,apf:66.6,a:"5.64 Å",note:"Two interpenetrating FCC lattices of opposite ions. Strong ionic bonds give salt its high melting point and brittle cleavage."},
+ {id:"cscl",name:"Caesium chloride",ex:"CsCl · CsBr",lat:"cubic",c:1,basis:[[0,0,0,"Cl"],[.5,.5,.5,"Cs"]],sp:{Cl:["Cl⁻",COL.green,.3],Cs:["Cs⁺",COL.orange,.34]},cn:8,apc:2,apf:68.0,a:"4.12 Å",note:"Looks like BCC, but the centre ion differs from the corners, so it is really two interlocking simple-cubic lattices."},
+ {id:"zns",name:"Zinc blende (ZnS)",ex:"ZnS · GaAs · SiC",lat:"cubic",c:1,basis:[[0,0,0,"S"],[.5,.5,0,"S"],[.5,0,.5,"S"],[0,.5,.5,"S"],[.25,.25,.25,"Zn"],[.75,.75,.25,"Zn"],[.75,.25,.75,"Zn"],[.25,.75,.75,"Zn"]],sp:{S:["S²⁻",COL.yel,.2],Zn:["Zn²⁺",COL.grey,.14]},cn:4,apc:8,apf:34.0,a:"5.41 Å",note:"Diamond's structure with two elements. Gallium arsenide uses it and powers LEDs, lasers and fast electronics."},
+ {id:"perov",name:"Perovskite (CaTiO₃)",ex:"CaTiO₃ · BaTiO₃ · solar perovskites",lat:"cubic",c:1,basis:[[0,0,0,"Ca"],[.5,.5,.5,"Ti"],[.5,.5,0,"O"],[.5,0,.5,"O"],[0,.5,.5,"O"]],sp:{Ca:["Ca²⁺",COL.teal,.2],Ti:["Ti⁴⁺",COL.blue,.13],O:["O²⁻",COL.red,.17]},cn:6,apc:5,apf:null,a:"3.84 Å",note:"A small Ti ion inside an oxygen octahedron, with Ca at the corners. Perovskites are stars of next-generation solar cells and capacitors."},
+ {id:"gra",name:"Graphite",ex:"C (graphite) · graphene layers",lat:"hex",c:2.72,basis:[[0,0,0,"A"],[1/3,2/3,0,"A"],[0,0,.5,"B"],[2/3,1/3,.5,"B"]],sp:{A:["C (layer A)",COL.dark,.12],B:["C (layer B)",COL.grey,.12]},cn:3,apc:4,apf:null,a:"a 2.46 Å, c 6.71 Å",note:"Sheets of hexagonal carbon held by weak forces. They slide easily, so graphite is soft and slippery, while one sheet (graphene) is extremely strong."}
+];
+var CS={id:"fcc",n:2},OVR=null;
+function latVec(c){if(c.lat==="hex")return[[1,0,0],[.5,S3/2,0],[0,0,c.c]];return[[1,0,0],[0,1,0],[0,0,1]]}
+function buildCrystal(){
+  var c=CRY.filter(function(x){return x.id===CS.id})[0],n=CS.n,A=latVec(c),atoms=[],e=1e-6;
+  function cart(f){return[f[0]*A[0][0]+f[1]*A[1][0]+f[2]*A[2][0],f[0]*A[0][1]+f[1]*A[1][1]+f[2]*A[2][1],f[0]*A[0][2]+f[1]*A[1][2]+f[2]*A[2][2]]}
+  var seen={};
+  for(var i=-1;i<=n;i++)for(var j=-1;j<=n;j++)for(var k=-1;k<=n;k++)c.basis.forEach(function(b){
+    var f=[b[0]+i,b[1]+j,b[2]+k];if(f[0]<-e||f[1]<-e||f[2]<-e||f[0]>n+e||f[1]>n+e||f[2]>n+e)return;
+    var key=f.map(function(v){return v.toFixed(3)}).join(",");if(seen[key])return;seen[key]=1;
+    var p=cart(f),sp=c.sp[b[3]];if(OVR){var keys=Object.keys(c.sp);sp=[OVR.sym,keys.indexOf(b[3])>0?shade(OVR.c,-.25):OVR.c,sp[2]]}
+    // axis: make z up -> swap y,z so c axis vertical
+    atoms.push({x:p[0],y:-p[2],z:p[1],el:sp[0].split(" ")[0],name:sp[0],c:sp[1],r:sp[2]});
+  });
+  // bonds: nearest-neighbour distance
+  var min=1e9;for(var a=0;a<atoms.length;a++)for(var b=a+1;b<atoms.length;b++){var d=Math.hypot(atoms[a].x-atoms[b].x,atoms[a].y-atoms[b].y,atoms[a].z-atoms[b].z);if(d>1e-3&&d<min)min=d}
+  var bonds=[];for(a=0;a<atoms.length;a++)for(b=a+1;b<atoms.length;b++){var d2=Math.hypot(atoms[a].x-atoms[b].x,atoms[a].y-atoms[b].y,atoms[a].z-atoms[b].z);if(d2<min*1.08)bonds.push([a,b])}
+  // box edges
+  var o=[0,0,0],corners=[];for(i=0;i<2;i++)for(j=0;j<2;j++)for(k=0;k<2;k++)corners.push(cart([i*n,j*n,k*n]));
+  var box=[];for(i=0;i<8;i++)for(j=i+1;j<8;j++){var di=(i^j);if(di===1||di===2||di===4){var p1=corners[i],p2=corners[j];box.push([[p1[0],-p1[2],p1[1]],[p2[0],-p2[2],p2[1]]])}}
+  setScene(atoms,bonds,box);V.bondR=c.id==="dia"||c.id==="zns"||c.id==="gra"?0.045:0.035;
+  $("vTitle").textContent=c.name;$("vSub").textContent=c.ex+" · "+atoms.length+" atoms";
+  if(!OVR)renderCrystalInfo(c);
+}
+ML.crystalAs=function(id,col,sym){var old=CS.id,on=CS.n;CS.id=id;CS.n=2;OVR={c:col.length===7?col:"#20b2aa",sym:sym};V.showBox=true;buildCrystal();OVR=null;CS.id=old;CS.n=on};
+ML.buildCrystal=buildCrystal;
+function renderCrystalInfo(c){
+  $("iTitle").textContent=c.name;$("iSub").textContent="Crystal structure";
+  var leg=Object.keys(c.sp).map(function(k){return '<span><i style="background:'+c.sp[k][1]+'"></i>'+esc(c.sp[k][0])+"</span>"}).join("");
+  $("iBody").innerHTML='<div class="sec"><div class="stat"><div><b>'+c.cn+'</b><span>Coordination</span></div><div><b>'+c.apc+'</b><span>Atoms / cell</span></div><div><b>'+(c.apf?c.apf.toFixed(1)+"%":"—")+'</b><span>Packing</span></div><div><b>'+(c.lat==="hex"?"Hex":"Cubic")+'</b><span>System</span></div></div></div>'+
+  '<div class="sec"><h3>Atoms</h3><div class="legend">'+leg+'</div></div>'+
+  '<div class="sec"><h3>About</h3><p class="note">'+esc(c.note)+'</p></div>'+
+  '<div class="sec"><h3>Data</h3><div class="card"><dl class="kv"><dt>Examples</dt><dd>'+esc(c.ex)+'</dd><dt>Lattice constant</dt><dd>'+esc(c.a)+'</dd><dt>Nearest neighbours</dt><dd>'+c.cn+'</dd>'+(c.apf?'<dt>Empty space</dt><dd>'+(100-c.apf).toFixed(1)+"%</dd>":"")+'</dl></div></div>'+
+  (c.apf?'<div class="sec"><h3>Packing efficiency</h3><div class="card"><div style="height:12px;border-radius:99px;background:var(--soft);overflow:hidden"><i style="display:block;height:100%;width:'+c.apf+'%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px"></i></div><p class="muted" style="margin:8px 0 0">Share of the cell volume filled by atoms modelled as hard spheres.</p></div></div>':"");
+}
+ML.panels.Crystals=function(el){
+  $("pTitle").textContent="Crystal Lattices";$("pSub").textContent="Pick a structure to build it in 3D.";
+  el.innerHTML='<div class="sec"><h3>Structures</h3><div class="list">'+CRY.map(function(c){var k=Object.keys(c.sp);return '<button class="item'+(c.id===CS.id?" on":"")+'" data-cry="'+c.id+'"><span class="swatch" style="background:radial-gradient(circle at 30% 30%,#fff,'+c.sp[k[0]][1]+' 45%,'+shade(c.sp[k[0]][1],-.5)+')"></span><span><b>'+esc(c.name)+"</b><small>"+esc(c.ex)+"</small></span></button>"}).join("")+'</div></div>'+
+  '<div class="sec"><h3>Supercell · <span id="nT">'+CS.n+"×"+CS.n+"×"+CS.n+'</span></h3><input type="range" id="cN" min="1" max="3" value="'+CS.n+'" aria-label="Supercell size"></div>'+
+  '<div class="sec"><h3>Atom size</h3><input type="range" id="cS" min="40" max="160" value="'+Math.round(V.atomScale*100)+'" aria-label="Atom size"></div>'+
+  '<div class="sec"><h3>Display</h3>'+toggleRow("Bonds",V,"showBonds")+toggleRow("Unit cell",V,"showBox")+toggleRow("Labels",V,"labels")+'</div>';
+  $("cN").oninput=function(){CS.n=+this.value;$("nT").textContent=CS.n+"×"+CS.n+"×"+CS.n;buildCrystal()};
+  $("cS").oninput=function(){V.atomScale=this.value/100};
+};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-cry]");if(b){CS.id=b.dataset.cry;V.atomScale=1;buildCrystal();ML.go("Crystals")}});
