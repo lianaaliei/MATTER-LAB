@@ -159,3 +159,67 @@ table.mt th{color:var(--ink3);font-weight:800;font-size:10px;letter-spacing:.08e
   .viewer{height:56vh;min-height:330px;flex:none;order:-1}
   .vhud h1{font-size:20px}
   .vbadge{display:none}
+  .panel .body{overflow:visible}
+  .mnav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:20;padding:6px;border-radius:20px;justify-content:space-around}
+  .mnav button{flex:1;min-height:54px;border:0;background:transparent;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:800;color:var(--ink3)}
+  .mnav button.on{color:var(--acc);background:var(--soft)}
+  .el{font-size:8px;border-radius:3px}
+  .bars .r{grid-template-columns:80px 1fr 62px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="splash" id="splash"><div class="in">
+  <svg class="orb" width="70" height="70" viewBox="0 0 70 70"><defs><radialGradient id="s1" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ff5a5f"/><stop offset="1" stop-color="#8f1d22"/></radialGradient><radialGradient id="s2" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#20b2aa"/><stop offset="1" stop-color="#0b5753"/></radialGradient><radialGradient id="s3" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffd23f"/><stop offset="1" stop-color="#9a7400"/></radialGradient></defs><path d="M20 22L50 22L35 50Z" stroke="#c9d3e6" stroke-width="3" fill="none"/><circle cx="20" cy="22" r="10" fill="url(#s1)"/><circle cx="50" cy="22" r="10" fill="url(#s2)"/><circle cx="35" cy="50" r="10" fill="url(#s3)"/></svg>
+  <b>MATTER LAB</b><span class="muted" id="splashT">Growing crystals…</span>
+</div></div>
+<div class="app">
+  <header class="top">
+    <div class="brand glass">
+      <svg width="34" height="34" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="#14213d"/><path d="M14 16L34 16L24 34Z M14 16L24 34 M34 16L24 34" stroke="#6f86b3" stroke-width="2" fill="none"/><circle cx="14" cy="16" r="5" fill="#ff5a5f"/><circle cx="34" cy="16" r="5" fill="#20b2aa"/><circle cx="24" cy="34" r="5" fill="#ffd23f"/></svg>
+      <div><b>MATTER LAB</b><small>Materials &amp; Crystal Explorer</small></div>
+    </div>
+    <nav class="nav glass" id="nav" aria-label="Sections"></nav>
+    <div class="sp"></div>
+    <div class="pill glass off" id="status"><i></i><span id="statusT">Connecting to PubChem…</span></div>
+    <button class="ibtn glass" id="bAbout" aria-label="About"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button>
+    <button class="ibtn glass" id="bDark" aria-label="Toggle dark mode"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+  </header>
+  <main class="main">
+    <section class="panel glass" aria-label="Controls"><div class="ph"><h2 id="pTitle">Crystal Lattices</h2><p id="pSub">Pick a structure to build it in 3D.</p></div><div class="body" id="pBody"></div></section>
+    <section class="viewer glass" aria-label="3D viewer">
+      <canvas id="view"></canvas>
+      <div class="vhud"><h1 id="vTitle">Face-centred cubic</h1><p id="vSub">Cu · Al · Au · Ni</p></div>
+      <div class="banner" id="banner">Offline – using saved data</div>
+      <div class="loading" id="loading">Loading 3D structure…</div>
+      <div class="tip" id="tip"></div>
+      <div class="vbadge glass" id="vBadge">Drag to rotate · pinch to zoom</div>
+      <div class="vctl">
+        <button class="ibtn glass" id="vAuto" aria-label="Toggle auto-rotate"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg></button>
+        <button class="ibtn glass" id="vIn" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="ibtn glass" id="vOut" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      </div>
+    </section>
+    <aside class="panel glass info" aria-label="Details"><div class="ph"><h2 id="iTitle">Details</h2><p id="iSub"></p></div><div class="body" id="iBody"></div></aside>
+  </main>
+</div>
+<nav class="mnav glass" id="mnav" aria-label="Sections"></nav>
+<div class="modal" id="about" role="dialog" aria-modal="true" aria-labelledby="aboutT"><div class="card">
+  <h2 id="aboutT">MATTER LAB</h2>
+  <p>An interactive lab for exploring how atoms arrange themselves into crystals and molecules, and how structure shapes the properties of materials.</p>
+  <p><b>Live data:</b> molecules and the periodic table come from PubChem (pubchem.ncbi.nlm.nih.gov). They're fetched fresh each time you open the app and cached on your device for offline use.</p>
+  <p><b>Material properties</b> in Compare are typical room-temperature reference values, rounded for teaching. Real values vary with alloy, purity and processing.</p>
+  <p class="muted">Version 1.0 · For education.</p>
+  <button class="btn pri" id="aboutClose" style="width:100%">Close</button>
+</div></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function cget(k){try{var v=localStorage.getItem("ml."+k);return v?JSON.parse(v):null}catch(e){return null}}
+function cset(k,v){try{localStorage.setItem("ml."+k,JSON.stringify(v))}catch(e){}}
+var ML=window.ML={esc:esc,cget:cget,cset:cset,panels:{},tab:"Crystals"};
