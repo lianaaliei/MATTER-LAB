@@ -437,3 +437,55 @@ function pos(z){
   if(z>=57&&z<=71)return[z-57+3,9];if(z>=89&&z<=103)return[z-89+3,10];
   if(z<=86)return[z<=56?z-54:z-68,6];return[z<=88?z-86:z-100,7];
 }
+
+/* ---------- molecules ---------- */
+var MOL={q:"caffeine",cid:null,props:null,desc:"",err:""};
+var SUGG=["caffeine","aspirin","glucose","benzene","ethanol","dopamine","ibuprofen","serotonin","cholesterol","nicotine","paracetamol","adrenaline"];
+function parseSDF(t){
+  var L=t.split(/\r?\n/),c=L[3]||"",na=parseInt(c.substr(0,3)),nb=parseInt(c.substr(3,3)),atoms=[],bonds=[];
+  for(var i=0;i<na;i++){var l=L[4+i];var el=l.substr(31,3).trim();atoms.push({x:+l.substr(0,10),y:-l.substr(10,10),z:+l.substr(20,10),el:el,name:el,c:color(el),r:el==="H"?0.22:0.36,note:BYS[el]?BYS[el].Name:""})}
+  for(var j=0;j<nb;j++){var b=L[4+na+j];bonds.push([parseInt(b.substr(0,3))-1,parseInt(b.substr(3,3))-1,parseInt(b.substr(6,3))])}
+  return{atoms:atoms,bonds:bonds};
+}
+function loadMol(q){
+  q=String(q||"").trim();if(!q)return;MOL.q=q;MOL.err="";$("loading").classList.add("on");
+  var name=encodeURIComponent(q);
+  return getJ(PUG+"/compound/name/"+name+"/property/MolecularFormula,MolecularWeight,IUPACName,XLogP,TPSA,HBondDonorCount,HBondAcceptorCount,HeavyAtomCount,Complexity,Charge/JSON").then(function(p){
+    MOL.props=p.PropertyTable.Properties[0];MOL.cid=MOL.props.CID;
+    return getJ(PUG+"/compound/cid/"+MOL.cid+"/SDF?record_type=3d",true).catch(function(){return getJ(PUG+"/compound/cid/"+MOL.cid+"/SDF?record_type=2d",true)});
+  }).then(function(sdf){
+    var m=parseSDF(sdf);
+    if(ML.tab==="Molecules"){ML.setScene(m.atoms,m.bonds,null);V.bondR=0.09;V.atomScale=1;$("vTitle").textContent=q.charAt(0).toUpperCase()+q.slice(1);$("vSub").textContent=(MOL.props.MolecularFormula||"")+" · "+m.atoms.length+" atoms · PubChem CID "+MOL.cid}
+    MOL.scene=m;renderMolInfo();
+    getJ(PUG+"/compound/cid/"+MOL.cid+"/description/JSON").then(function(d){var inf=(d.InformationList&&d.InformationList.Information||[]).filter(function(x){return x.Description})[0];MOL.desc=inf?inf.Description:"";renderMolInfo()}).catch(function(){});
+  }).catch(function(e){MOL.err="Couldn't find \""+q+"\" on PubChem. Try a common name like aspirin.";if(String(e.message).indexOf("http")<0)MOL.err="PubChem is unreachable and this molecule isn't saved yet.";renderMolInfo()})
+  .then(function(){$("loading").classList.remove("on");if(ML.tab==="Molecules")ML.go("Molecules")});
+}
+function renderMolInfo(){
+  if(ML.tab!=="Molecules")return;
+  if(MOL.err){$("iTitle").textContent="Not found";$("iSub").textContent="";$("iBody").innerHTML='<div class="card note">'+esc(MOL.err)+"</div>";return}
+  var p=MOL.props;if(!p)return;
+  var els={};(MOL.scene?MOL.scene.atoms:[]).forEach(function(a){els[a.el]=(els[a.el]||0)+1});
+  $("iTitle").textContent=MOL.q.charAt(0).toUpperCase()+MOL.q.slice(1);$("iSub").textContent=p.IUPACName||"";
+  $("iBody").innerHTML='<div class="sec"><div class="stat"><div><b>'+esc(p.MolecularFormula)+'</b><span>Formula</span></div><div><b>'+(+p.MolecularWeight).toFixed(2)+'</b><span>g/mol</span></div><div><b>'+(p.XLogP!=null?p.XLogP:"—")+'</b><span>XLogP</span></div><div><b>'+(p.TPSA!=null?p.TPSA:"—")+'</b><span>TPSA Å²</span></div></div></div>'+
+  '<div class="sec"><h3>Atoms</h3><div class="legend">'+Object.keys(els).map(function(k){return '<span><i style="background:'+color(k)+'"></i>'+k+" × "+els[k]+"</span>"}).join("")+'</div></div>'+
+  (MOL.desc?'<div class="sec"><h3>Description</h3><p class="note">'+esc(MOL.desc.length>420?MOL.desc.slice(0,420)+"…":MOL.desc)+'</p></div>':"")+
+  '<div class="sec"><h3>Properties</h3><div class="card"><dl class="kv"><dt>H-bond donors</dt><dd>'+p.HBondDonorCount+'</dd><dt>H-bond acceptors</dt><dd>'+p.HBondAcceptorCount+'</dd><dt>Heavy atoms</dt><dd>'+(p.HeavyAtomCount||"—")+'</dd><dt>Complexity</dt><dd>'+(p.Complexity||"—")+'</dd><dt>Charge</dt><dd>'+(p.Charge||0)+'</dd><dt>PubChem CID</dt><dd>'+p.CID+'</dd></dl></div></div>'+
+  '<div class="sec"><a class="btn" style="width:100%;text-decoration:none" target="_blank" rel="noopener" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+p.CID+'">'+ic("link",14)+'Open on PubChem</a></div>';
+}
+ML.panels.Molecules=function(el){
+  $("pTitle").textContent="Molecules";$("pSub").textContent="Real 3D structures from PubChem.";
+  el.innerHTML='<div class="sec"><h3>Search</h3><div style="display:flex;gap:8px"><input class="input" id="mQ" placeholder="e.g. caffeine, aspirin" value="'+esc(MOL.q)+'" aria-label="Molecule name"><button class="btn pri" id="mGo" aria-label="Search">'+ic("search",16)+'</button></div></div>'+
+  '<div class="sec"><h3>Try</h3><div class="chips">'+SUGG.map(function(s){return '<button class="chip'+(s===MOL.q.toLowerCase()?" on":"")+'" data-mol="'+s+'">'+s+"</button>"}).join("")+'</div></div>'+
+  '<div class="sec"><h3>Display</h3>'+ML.toggleRow("Bonds",V,"showBonds")+ML.toggleRow("Labels",V,"labels")+'<h3 style="margin-top:12px">Atom size</h3><input type="range" id="mS" min="40" max="220" value="'+Math.round(V.atomScale*100)+'" aria-label="Atom size"></div>'+
+  '<div class="sec"><p class="muted">Atom colours follow the CPK convention: carbon dark grey, oxygen red, nitrogen blue, hydrogen white.</p></div>';
+  $("mGo").onclick=function(){loadMol($("mQ").value)};
+  $("mQ").onkeydown=function(e){if(e.key==="Enter")loadMol(this.value)};
+  $("mS").oninput=function(){V.atomScale=this.value/100};
+};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-mol]");if(b)loadMol(b.dataset.mol)});
+ML.onEnter.Molecules=function(){
+  V.showBox=false;
+  if(MOL.scene&&!MOL.err){ML.setScene(MOL.scene.atoms,MOL.scene.bonds,null);V.bondR=0.09;$("vTitle").textContent=MOL.q.charAt(0).toUpperCase()+MOL.q.slice(1);$("vSub").textContent=MOL.props.MolecularFormula+" · PubChem CID "+MOL.cid;renderMolInfo()}
+  else loadMol(MOL.q);
+};
