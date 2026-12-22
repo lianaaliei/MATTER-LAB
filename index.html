@@ -489,3 +489,51 @@ ML.onEnter.Molecules=function(){
   if(MOL.scene&&!MOL.err){ML.setScene(MOL.scene.atoms,MOL.scene.bonds,null);V.bondR=0.09;$("vTitle").textContent=MOL.q.charAt(0).toUpperCase()+MOL.q.slice(1);$("vSub").textContent=MOL.props.MolecularFormula+" · PubChem CID "+MOL.cid;renderMolInfo()}
   else loadMol(MOL.q);
 };
+
+/* ---------- elements ---------- */
+var STRUCT={Fe:"bcc",Cr:"bcc",W:"bcc",Na:"bcc",K:"bcc",Li:"bcc",V:"bcc",Mo:"bcc",Ba:"bcc",Cs:"bcc",Cu:"fcc",Al:"fcc",Au:"fcc",Ag:"fcc",Ni:"fcc",Pt:"fcc",Pb:"fcc",Ca:"fcc",Mg:"hcp",Ti:"hcp",Zn:"hcp",Co:"hcp",Be:"hcp",Cd:"hcp",Zr:"hcp",C:"dia",Si:"dia",Ge:"dia",Po:"sc"};
+var ES={sym:null};
+function elOfDay(){if(!PT.length)return null;var d=Math.floor(Date.now()/864e5);return PT[(d*7)%Math.min(PT.length,103)]}
+function showAtom(e){
+  var z=+e.AtomicNumber,shells=[],caps=[2,8,18,32,32,18,8],left=z;
+  for(var i=0;i<caps.length&&left>0;i++){var n=Math.min(caps[i],left);shells.push(n);left-=n}
+  if(z>18){shells=e.ElectronConfiguration?null:shells}
+  // simple Bohr model using noble-gas style fill for display
+  var fill=[2,8,8,18,18,32,32],sh=[];left=z;for(i=0;i<fill.length&&left>0;i++){n=Math.min(fill[i],left);sh.push(n);left-=n}
+  var c="#"+(e.CPKHexColor||"9aa5b8");if(c.length<7)c="#9aa5b8";
+  var atoms=[{x:0,y:0,z:0,el:e.Symbol,name:e.Name+" nucleus",note:z+" protons",c:c,r:0.55}],bonds=[];
+  sh.forEach(function(n,s){var R=0.9+s*0.55,tilt=s*0.7;for(var k=0;k<n;k++){var a=k/n*6.283;var x=R*Math.cos(a),y=R*Math.sin(a)*Math.cos(tilt),zz=R*Math.sin(a)*Math.sin(tilt);atoms.push({x:x,y:y,z:zz,el:"e",name:"Electron",note:"shell "+(s+1),c:"#4c8dff",r:0.09})}});
+  ML.setScene(atoms,bonds,null);
+}
+function renderEl(e){
+  if(!e)return;ES.sym=e.Symbol;
+  var st=STRUCT[e.Symbol];
+  if(st){ML.crystalAs(st,"#"+(e.CPKHexColor||"20b2aa"),e.Symbol)}else{V.showBox=false;showAtom(e)}
+  $("vTitle").textContent=e.Name;$("vSub").textContent=(st?"Crystal: ":"Bohr model · ")+(st?{bcc:"body-centred cubic",fcc:"face-centred cubic",hcp:"hexagonal close-packed",dia:"diamond cubic",sc:"simple cubic"}[st]:e.ElectronConfiguration);
+  $("iTitle").textContent=e.Name;$("iSub").textContent=e.GroupBlock;
+  function u(v,s){return v===""||v==null?"—":v+(s||"")}
+  $("iBody").innerHTML='<div class="sec"><div style="display:flex;align-items:center;gap:14px"><div style="width:76px;height:76px;border-radius:18px;display:grid;place-items:center;background:'+(BLOCKC[e.GroupBlock]||"#dde3ee")+';color:#14213d"><div style="text-align:center"><div style="font-size:11px;font-weight:800">'+e.AtomicNumber+'</div><div style="font-size:30px;font-weight:800;line-height:1">'+esc(e.Symbol)+'</div></div></div><div><div class="big" style="font-size:22px">'+(+e.AtomicWeight).toFixed(3)+'</div><div class="muted">atomic mass (u)</div></div></div></div>'+
+  '<div class="sec"><div class="card"><dl class="kv"><dt>State (25 °C)</dt><dd>'+u(e.StandardState)+'</dd><dt>Density</dt><dd>'+u(e.Density," g/cm³")+'</dd><dt>Melting point</dt><dd>'+u(e.MeltingPoint," K")+'</dd><dt>Boiling point</dt><dd>'+u(e.BoilingPoint," K")+'</dd><dt>Electronegativity</dt><dd>'+u(e.Electronegativity)+'</dd><dt>Atomic radius</dt><dd>'+u(e.AtomicRadius," pm")+'</dd><dt>Ionization energy</dt><dd>'+u(e.IonizationEnergy," eV")+'</dd><dt>Oxidation states</dt><dd>'+u(e.OxidationStates)+'</dd><dt>Configuration</dt><dd>'+u(e.ElectronConfiguration)+'</dd><dt>Discovered</dt><dd>'+u(e.YearDiscovered)+'</dd></dl></div></div>'+
+  '<div class="sec"><p class="muted">Live from PubChem\'s periodic table.'+(st?" The viewer shows its crystal structure at room temperature.":" The viewer shows a simplified Bohr model of its electron shells.")+'</p></div>';
+  document.querySelectorAll(".el.on").forEach(function(x){x.classList.remove("on")});var b=document.querySelector('.el[data-el="'+e.Symbol+'"]');if(b)b.classList.add("on");
+}
+ML.panels.Elements=function(el){
+  $("pTitle").textContent="Periodic Table";$("pSub").textContent=PT.length?"Tap an element. Live from PubChem.":"Loading from PubChem…";
+  if(!PT.length){el.innerHTML='<div class="card muted">Loading the periodic table…</div>';return}
+  var cells=[];PT.forEach(function(e){var z=+e.AtomicNumber;if(z>118)return;var p=pos(z);cells.push('<button class="el'+(e.Symbol===ES.sym?" on":"")+'" data-el="'+e.Symbol+'" title="'+esc(e.Name)+'" style="grid-column:'+p[0]+';grid-row:'+p[1]+';background:'+(BLOCKC[e.GroupBlock]||"#dde3ee")+'">'+e.Symbol+"</button>")});
+  el.innerHTML='<div class="sec"><div class="pt" style="grid-template-rows:repeat(7,auto) 8px auto auto">'+cells.join("")+'</div></div>'+
+  '<div class="sec"><h3>Families</h3><div class="legend">'+Object.keys(BLOCKC).map(function(k){return '<span><i style="background:'+BLOCKC[k]+';box-shadow:none;border-radius:4px"></i>'+k+"</span>"}).join("")+'</div></div>'+
+  '<div class="sec"><h3>Element of the day</h3><button class="item" data-el="'+(elOfDay()||{}).Symbol+'" style="width:100%"><span class="swatch" style="background:'+(BLOCKC[(elOfDay()||{}).GroupBlock]||"#dde3ee")+';font-weight:800;color:#14213d">'+esc((elOfDay()||{}).Symbol||"")+'</span><span><b>'+esc((elOfDay()||{}).Name||"")+'</b><small>Refreshes every day</small></span></button></div>';
+};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-el]");if(b&&BYS[b.dataset.el])renderEl(BYS[b.dataset.el])});
+ML.onEnter.Elements=function(){if(PT.length)renderEl(BYS[ES.sym]||elOfDay());else{$("iTitle").textContent="Periodic table";$("iBody").innerHTML='<div class="card muted">Waiting for PubChem…</div>'}};
+
+/* ---------- compare ---------- */
+// Typical room-temperature reference values, rounded for teaching.
+var MATS=[
+ {n:"Structural steel",k:"Metal",d:7.85,E:200,mp:1450,tc:50,ts:400,c:"#5c6f8a"},
+ {n:"Stainless 304",k:"Metal",d:8.0,E:193,mp:1400,tc:16,ts:520,c:"#8a9bb5"},
+ {n:"Aluminium 6061",k:"Metal",d:2.70,E:69,mp:650,tc:167,ts:310,c:"#b7c4d6"},
+ {n:"Titanium Ti-6Al-4V",k:"Metal",d:4.43,E:114,mp:1650,tc:7,ts:900,c:"#7d8fa8"},
+ {n:"Copper",k:"Metal",d:8.96,E:117,mp:1085,tc:400,ts:210,c:"#c88033"},
+ {n:"Magnesium AZ31",k:"Metal",d:1.77,E:45,mp:630,tc:96,ts:260,c:"#9fb88a"},
