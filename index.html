@@ -537,3 +537,59 @@ var MATS=[
  {n:"Titanium Ti-6Al-4V",k:"Metal",d:4.43,E:114,mp:1650,tc:7,ts:900,c:"#7d8fa8"},
  {n:"Copper",k:"Metal",d:8.96,E:117,mp:1085,tc:400,ts:210,c:"#c88033"},
  {n:"Magnesium AZ31",k:"Metal",d:1.77,E:45,mp:630,tc:96,ts:260,c:"#9fb88a"},
+ {n:"Tungsten",k:"Metal",d:19.3,E:411,mp:3422,tc:173,ts:980,c:"#4a5568"},
+ {n:"Gold",k:"Metal",d:19.3,E:79,mp:1064,tc:318,ts:120,c:"#e3b341"},
+ {n:"Diamond",k:"Ceramic",d:3.51,E:1050,mp:3550,tc:2200,ts:2800,c:"#4c8dff"},
+ {n:"Alumina",k:"Ceramic",d:3.95,E:370,mp:2072,tc:30,ts:300,c:"#20b2aa"},
+ {n:"Silicon",k:"Ceramic",d:2.33,E:130,mp:1414,tc:150,ts:165,c:"#6c7a96"},
+ {n:"Soda-lime glass",k:"Ceramic",d:2.5,E:70,mp:1000,tc:1.0,ts:45,c:"#7fd3e8"},
+ {n:"Carbon fibre (CFRP)",k:"Composite",d:1.6,E:150,mp:null,tc:5,ts:1500,c:"#2d3142"},
+ {n:"Oak (along grain)",k:"Natural",d:0.75,E:12,mp:null,tc:0.17,ts:90,c:"#a47148"},
+ {n:"Nylon 6,6",k:"Polymer",d:1.14,E:2.9,mp:265,tc:0.25,ts:80,c:"#ff9f43"},
+ {n:"PET",k:"Polymer",d:1.38,E:2.8,mp:260,tc:0.2,ts:55,c:"#ff5a5f"},
+ {n:"Natural rubber",k:"Polymer",d:0.93,E:0.01,mp:null,tc:0.16,ts:20,c:"#3ccf91"}
+];
+var PROPS={d:["Density","g/cm³",false],E:["Young's modulus","GPa",true],ts:["Tensile strength","MPa",true],mp:["Melting point","°C",false],tc:["Thermal conductivity","W/m·K",true],sp:["Specific stiffness","E/ρ",false]};
+var CMP={p:"E",pick:{}};MATS.forEach(function(m,i){if(i<8||i===8||i===12||i===14)CMP.pick[m.n]=1});
+function val(m,p){return p==="sp"?m.E/m.d:m[p]}
+function fmt(v){if(v==null)return"—";if(v>=100)return Math.round(v).toLocaleString();if(v>=10)return v.toFixed(1);if(v>=1)return v.toFixed(2);return v.toPrecision(2)}
+ML.panels.Compare=function(el){
+  $("pTitle").textContent="Compare Materials";$("pSub").textContent="Pick a property and materials.";
+  el.innerHTML='<div class="sec"><h3>Property</h3><div class="chips">'+Object.keys(PROPS).map(function(k){return '<button class="chip'+(CMP.p===k?" on":"")+'" data-prop="'+k+'">'+PROPS[k][0]+"</button>"}).join("")+'</div></div>'+
+  '<div class="sec"><h3>Materials</h3><div class="chips">'+MATS.map(function(m){return '<button class="chip'+(CMP.pick[m.n]?" on":"")+'" data-mat="'+esc(m.n)+'"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+m.c+';margin-right:6px"></span>'+esc(m.n)+"</button>"}).join("")+'</div></div>'+
+  '<div class="sec"><p class="muted">Typical room-temperature values, rounded for teaching. Real numbers vary with alloy, grade and processing.</p></div>';
+  renderCompare();
+};
+function renderCompare(){
+  if(ML.tab!=="Compare")return;
+  var P=PROPS[CMP.p],sel=MATS.filter(function(m){return CMP.pick[m.n]&&val(m,CMP.p)!=null});
+  sel.sort(function(a,b){return val(b,CMP.p)-val(a,CMP.p)});
+  var max=Math.max.apply(null,sel.map(function(m){return val(m,CMP.p)}).concat([1e-9]));
+  var logScale=max/Math.max(1e-9,Math.min.apply(null,sel.map(function(m){return val(m,CMP.p)})))>200;
+  function w(v){return logScale?Math.max(3,(Math.log10(v)-Math.log10(max)+4)/4*100):v/max*100}
+  $("iTitle").textContent=P[0];$("iSub").textContent=P[1]+(logScale?" · log scale":"");
+  var bars='<div class="bars">'+sel.map(function(m){return '<div class="r"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(m.n)+'">'+esc(m.n)+'</span><div class="t"><i style="width:0;background:'+m.c+'" data-w="'+w(val(m,CMP.p)).toFixed(1)+'"></i></div><span class="v">'+fmt(val(m,CMP.p))+"</span></div>"}).join("")+"</div>";
+  // Ashby chart: density vs modulus (log-log)
+  var Wd=300,Hd=220,pad=34;function lx(v){return pad+(Math.log10(v)-Math.log10(0.5))/(Math.log10(25)-Math.log10(0.5))*(Wd-pad-10)}function ly(v){return Hd-pad-(Math.log10(v)-Math.log10(0.005))/(Math.log10(2000)-Math.log10(0.005))*(Hd-pad-10)}
+  var svg='<svg id="ashby" viewBox="0 0 '+Wd+" "+Hd+'" role="img" aria-label="Density versus stiffness chart"><rect x="'+pad+'" y="10" width="'+(Wd-pad-10)+'" height="'+(Hd-pad-10)+'" rx="8" fill="var(--soft)"/>';
+  [1,10].forEach(function(v){svg+='<line x1="'+lx(v)+'" x2="'+lx(v)+'" y1="10" y2="'+(Hd-pad)+'" stroke="var(--line)"/><text x="'+lx(v)+'" y="'+(Hd-pad+14)+'" font-size="9" text-anchor="middle" fill="var(--ink3)">'+v+"</text>"});
+  [0.01,1,100].forEach(function(v){svg+='<line y1="'+ly(v)+'" y2="'+ly(v)+'" x1="'+pad+'" x2="'+(Wd-10)+'" stroke="var(--line)"/><text x="'+(pad-4)+'" y="'+(ly(v)+3)+'" font-size="9" text-anchor="end" fill="var(--ink3)">'+v+"</text>"});
+  MATS.filter(function(m){return CMP.pick[m.n]}).forEach(function(m){svg+='<g><circle cx="'+lx(m.d).toFixed(1)+'" cy="'+ly(m.E).toFixed(1)+'" r="6" fill="'+m.c+'" stroke="#fff" stroke-width="1.5"><title>'+esc(m.n)+": "+m.d+" g/cm³, "+m.E+' GPa</title></circle><text x="'+(lx(m.d)+8).toFixed(1)+'" y="'+(ly(m.E)+3).toFixed(1)+'" font-size="8" font-weight="700" fill="var(--ink2)">'+esc(m.n.split(" ")[0])+"</text></g>"});
+  svg+='<text x="'+(Wd/2+pad/2)+'" y="'+(Hd-4)+'" font-size="10" font-weight="700" text-anchor="middle" fill="var(--ink2)">Density (g/cm³)</text><text transform="translate(10 '+(Hd/2-pad/2)+') rotate(-90)" font-size="10" font-weight="700" text-anchor="middle" fill="var(--ink2)">Young\'s modulus (GPa)</text></svg>';
+  $("iBody").innerHTML='<div class="sec">'+(bars||'<p class="muted">Select materials to compare.</p>')+'</div><div class="sec"><h3>Material map · stiffness vs density</h3><div class="card" style="padding:8px">'+svg+'</div><p class="muted">Top-left is light and stiff, which is what aircraft designers chase.</p></div>'+
+  '<div class="sec"><h3>Data table</h3><div class="tablewrap"><table class="mt"><thead><tr><th>Material</th><th>ρ</th><th>E</th><th>σ</th><th>Tm</th><th>k</th></tr></thead><tbody>'+MATS.filter(function(m){return CMP.pick[m.n]}).map(function(m){return"<tr><td>"+esc(m.n)+"</td><td>"+fmt(m.d)+"</td><td>"+fmt(m.E)+"</td><td>"+fmt(m.ts)+"</td><td>"+fmt(m.mp)+"</td><td>"+fmt(m.tc)+"</td></tr>"}).join("")+'</tbody></table></div><p class="muted">ρ g/cm³ · E GPa · σ tensile MPa · Tm °C · k W/m·K</p></div>';
+  requestAnimationFrame(function(){document.querySelectorAll(".bars i[data-w]").forEach(function(x){x.style.width=x.dataset.w+"%"})});
+}
+function compareScene(){
+  // a lattice made of the selected materials' colours, like a materials sampler
+  var sel=MATS.filter(function(m){return CMP.pick[m.n]});if(!sel.length)sel=MATS;
+  var atoms=[],bonds=[],n=3,idx={};
+  for(var i=0;i<=n;i++)for(var j=0;j<=n;j++)for(var k=0;k<=n;k++){var m=sel[(i*7+j*3+k*5)%sel.length];idx[i+","+j+","+k]=atoms.length;atoms.push({x:i,y:-j,z:k,el:m.n,name:m.n,note:m.k,c:m.c,r:.2})}
+  for(i=0;i<=n;i++)for(j=0;j<=n;j++)for(k=0;k<=n;k++){var a=idx[i+","+j+","+k];if(i<n)bonds.push([a,idx[(i+1)+","+j+","+k]]);if(j<n)bonds.push([a,idx[i+","+(j+1)+","+k]]);if(k<n)bonds.push([a,idx[i+","+j+","+(k+1)]])}
+  ML.setScene(atoms,bonds,null);V.bondR=0.03;V.showBox=false;$("vTitle").textContent="Materials sampler";$("vSub").textContent=sel.length+" materials · hover a sphere";
+}
+document.addEventListener("click",function(e){
+  var p=e.target.closest&&e.target.closest("[data-prop]");if(p){CMP.p=p.dataset.prop;ML.go("Compare");return}
+  var m=e.target.closest&&e.target.closest("[data-mat]");if(m){var n=m.dataset.mat;if(CMP.pick[n])delete CMP.pick[n];else CMP.pick[n]=1;ML.go("Compare");compareScene()}
+});
+ML.onEnter.Compare=function(){compareScene();renderCompare()};
