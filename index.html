@@ -593,3 +593,54 @@ document.addEventListener("click",function(e){
   var m=e.target.closest&&e.target.closest("[data-mat]");if(m){var n=m.dataset.mat;if(CMP.pick[n])delete CMP.pick[n];else CMP.pick[n]=1;ML.go("Compare");compareScene()}
 });
 ML.onEnter.Compare=function(){compareScene();renderCompare()};
+
+/* ---------- calculators ---------- */
+var NA=6.02214076e23;
+var CAL={type:"bcc",M:55.845,a:2.8665,lam:1.5406,h:1,k:1,l:0,f:"C8H10N4O2"};
+var NPC={sc:1,bcc:2,fcc:4,dia:8};
+var PRESET={Fe:["bcc",55.845,2.8665],Cu:["fcc",63.546,3.615],Al:["fcc",26.982,4.05],Si:["dia",28.086,5.431],W:["bcc",183.84,3.165],Au:["fcc",196.97,4.078]};
+function parseFormula(f){
+  var i=0;function grp(){var out={};while(i<f.length){var ch=f[i];if(ch==="("||ch==="["){i++;var g=grp();var n=num();for(var k in g)out[k]=(out[k]||0)+g[k]*n}else if(ch===")"||ch==="]"){i++;return out}else if(/[A-Z]/.test(ch)){var s=ch;i++;while(i<f.length&&/[a-z]/.test(f[i]))s+=f[i++];var c=num();out[s]=(out[s]||0)+c}else if(ch==="·"||ch==="."){i++;var mult=num();var rest=grp();for(var r in rest)out[r]=(out[r]||0)+rest[r]*mult;return out}else throw new Error("Unexpected '"+ch+"'")}return out}
+  function num(){var s="";while(i<f.length&&/[0-9]/.test(f[i]))s+=f[i++];return s?parseInt(s):1}
+  return grp();
+}
+ML.panels.Calculators=function(el){
+  $("pTitle").textContent="Calculators";$("pSub").textContent="Educational physics of materials.";
+  el.innerHTML='<div class="sec"><h3>1 · Crystal density</h3><div class="chips" style="margin-bottom:8px">'+Object.keys(PRESET).map(function(k){return '<button class="chip" data-pre="'+k+'">'+k+"</button>"}).join("")+'</div>'+
+  '<select class="input" id="cT" aria-label="Lattice type">'+[["sc","Simple cubic (n = 1)"],["bcc","BCC (n = 2)"],["fcc","FCC (n = 4)"],["dia","Diamond (n = 8)"]].map(function(o){return'<option value="'+o[0]+'"'+(CAL.type===o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+'</select>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><label class="muted">Molar mass g/mol<input class="input" id="cM" type="number" step="any" value="'+CAL.M+'"></label><label class="muted">Lattice a (Å)<input class="input" id="cA" type="number" step="any" value="'+CAL.a+'"></label></div></div>'+
+  '<div class="sec"><h3>2 · Bragg diffraction</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="muted">λ (Å)<input class="input" id="bL" type="number" step="any" value="'+CAL.lam+'"></label><label class="muted">Plane (h k l)<input class="input" id="bH" value="'+CAL.h+" "+CAL.k+" "+CAL.l+'"></label></div><p class="muted" style="margin:6px 0 0">Uses lattice a from above. 1.5406 Å is a copper Kα X-ray tube.</p></div>'+
+  '<div class="sec"><h3>3 · Molar mass</h3><input class="input" id="fF" value="'+esc(CAL.f)+'" aria-label="Chemical formula" placeholder="e.g. Ca(OH)2"></div>';
+  function upd(){CAL.type=$("cT").value;CAL.M=parseFloat($("cM").value)||0;CAL.a=parseFloat($("cA").value)||0;CAL.lam=parseFloat($("bL").value)||0;var h=$("bH").value.trim().split(/[\s,]+/).map(Number);CAL.h=h[0]||0;CAL.k=h[1]||0;CAL.l=h[2]||0;CAL.f=$("fF").value.trim();renderCalc();ML.crystalAs(CAL.type,"#20b2aa","X");$("vTitle").textContent="Your crystal";$("vSub").textContent={sc:"Simple cubic",bcc:"Body-centred cubic",fcc:"Face-centred cubic",dia:"Diamond cubic"}[CAL.type]+" · a = "+CAL.a+" Å"}
+  ["cT","cM","cA","bL","bH","fF"].forEach(function(id){$(id).addEventListener("input",upd)});
+  ML._calcUpd=upd;
+};
+function renderCalc(){
+  if(ML.tab!=="Calculators")return;
+  var n=NPC[CAL.type],a=CAL.a,rho=n*CAL.M/(NA*Math.pow(a*1e-8,3));
+  var r={sc:a/2,bcc:Math.sqrt(3)*a/4,fcc:Math.sqrt(2)*a/4,dia:Math.sqrt(3)*a/8}[CAL.type];
+  var apf=n*4/3*Math.PI*Math.pow(r,3)/Math.pow(a,3)*100;
+  var s=CAL.h*CAL.h+CAL.k*CAL.k+CAL.l*CAL.l,d=s?a/Math.sqrt(s):0,x=d?CAL.lam/(2*d):2,th=x<=1?Math.asin(x)*180/Math.PI:null;
+  var fm="",tot=0,comp=[];
+  try{var c=parseFormula(CAL.f);Object.keys(c).forEach(function(k){var w=weight(k);if(w==null)throw new Error("Unknown element "+k);tot+=w*c[k];comp.push([k,c[k],w*c[k]])})}catch(e){fm=e.message}
+  $("iTitle").textContent="Results";$("iSub").textContent="Updates as you type";
+  $("iBody").innerHTML='<div class="sec"><h3>Crystal density</h3><div class="card"><div class="big">'+(isFinite(rho)&&rho>0?rho.toFixed(3):"—")+' <span style="font-size:14px">g/cm³</span></div><p class="muted" style="margin:6px 0 10px">ρ = n·M / (N<sub>A</sub>·a³), n = '+n+'</p><dl class="kv"><dt>Atomic radius</dt><dd>'+(r?r.toFixed(3)+" Å":"—")+'</dd><dt>Packing factor</dt><dd>'+(isFinite(apf)?apf.toFixed(1)+"%":"—")+'</dd><dt>Cell volume</dt><dd>'+(a?Math.pow(a,3).toFixed(2)+" Å³":"—")+'</dd></dl></div></div>'+
+  '<div class="sec"><h3>Bragg diffraction ('+CAL.h+" "+CAL.k+" "+CAL.l+')</h3><div class="card"><div class="big">'+(th!=null?(2*th).toFixed(2)+"°":"—")+' <span style="font-size:14px">2θ</span></div><p class="muted" style="margin:6px 0 10px">nλ = 2d·sin θ, with d = a / √(h²+k²+l²)</p><dl class="kv"><dt>d-spacing</dt><dd>'+(d?d.toFixed(4)+" Å":"—")+'</dd><dt>θ</dt><dd>'+(th!=null?th.toFixed(2)+"°":(s?"No reflection (λ > 2d)":"Enter h k l"))+'</dd></dl></div></div>'+
+  '<div class="sec"><h3>Molar mass · '+esc(CAL.f)+'</h3><div class="card">'+(fm?'<p class="note" style="margin:0">'+esc(fm)+'</p>':'<div class="big">'+tot.toFixed(3)+' <span style="font-size:14px">g/mol</span></div><div style="display:flex;height:12px;border-radius:99px;overflow:hidden;margin:10px 0">'+comp.map(function(c){return '<i title="'+c[0]+'" style="width:'+(c[2]/tot*100)+'%;background:'+color(c[0])+'"></i>'}).join("")+'</div><dl class="kv">'+comp.map(function(c){return"<dt>"+c[0]+" × "+c[1]+"</dt><dd>"+(c[2]/tot*100).toFixed(2)+"%</dd>"}).join("")+"</dl>")+'</div></div>';
+}
+document.addEventListener("click",function(e){var p=e.target.closest&&e.target.closest("[data-pre]");if(!p)return;var v=PRESET[p.dataset.pre];$("cT").value=v[0];$("cM").value=v[1];$("cA").value=v[2];ML._calcUpd()});
+ML.onEnter.Calculators=function(){if(ML._calcUpd)ML._calcUpd()};
+
+/* ---------- boot ---------- */
+function splash(){var sp=$("splash"),t=$("splashT"),L=["Growing crystals…","Linking PubChem…","Ready"],i=0,done=false;function end(){if(!done){done=true;sp.classList.add("off")}}sp.addEventListener("click",end);(function n(){if(done)return;if(i>=L.length){setTimeout(end,200);return}t.textContent=L[i++];setTimeout(n,450)})();setTimeout(end,2400)}
+function boot(){
+  ML.start();splash();
+  var st=$("status"),stT=$("statusT");
+  loadPT().then(function(){st.classList.toggle("off",offline);stT.textContent=(offline?"Saved data":"PubChem live")+" · "+PT.length+" elements";if(ML.tab==="Elements"){ML.go("Elements");ML.onEnter.Elements()}if(ML.tab==="Calculators")renderCalc()})
+  .catch(function(){st.classList.add("off");stT.textContent="Offline · built-in data";banner(true)});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();
+</script>
+</body>
+</html>
