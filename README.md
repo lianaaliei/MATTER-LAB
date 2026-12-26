@@ -40,3 +40,44 @@ MATTER LAB is an interactive lab for studying materials and crystal structures. 
 | PubChem | `/rest/pug/compound/cid/{cid}/description/JSON` | Description |
 
 PubChem needs no key and allows browser requests (CORS).
+
+## Auto-update and offline mode
+
+- Live data is fetched fresh every time the app opens. The Element of the day changes automatically each day.
+- Every response is cached in `localStorage`. If the network is down, saved data is used and an "Offline" notice appears.
+- Crystals, Compare and Calculators are built in and always work.
+- Nothing needs manual maintenance.
+
+## Run it
+
+No build step and no dependencies.
+
+```bash
+# open index.html directly, or serve the folder:
+python -m http.server 8000
+# then visit http://localhost:8000
+```
+
+## Deploy
+
+It is a static site, so it works on **GitHub Pages**, **Netlify**, **Vercel**, **Cloudflare Pages**, or any static host.
+
+## Project structure
+
+```
+MATTER-LAB/
+├── index.html   # the whole app (HTML, CSS, JS)
+└── README.md
+```
+
+## Notes
+
+Material property values are typical room-temperature figures, rounded for teaching. Real values depend on alloy, grade, purity and processing.
+
+## Credits
+
+Chemical and element data: [PubChem](https://pubchem.ncbi.nlm.nih.gov), National Center for Biotechnology Information.
+
+## License
+
+MIT
