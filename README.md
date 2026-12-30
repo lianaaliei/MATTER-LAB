@@ -1,4 +1,4 @@
-# MATTER LAB — Materials & Crystal Explorer
+# MATTER LAB: Materials & Crystal Explorer
 
 MATTER LAB is an interactive lab for studying materials and crystal structures. You can build glossy 3D crystal lattices, load real molecules from PubChem, browse a live periodic table, compare engineering materials, and run educational materials-physics calculations. It all happens in one responsive screen.
 
